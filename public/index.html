@@ -1,11 +1,203 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111e35"><meta name="description" content="A campus scavenger hunt you can play from any phone."><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><title>Campus Quest</title></head><body>
-<div class="shell"><header><div class="brand"><span class="brand-mark">✳</span><span>Campus<span class="brand-accent">Quest</span></span></div><span class="header-note">EXPLORE YOUR MQU</span></header>
-<main><div class="hero"><div class="eyebrow">THE HUNT IS ON <span class="spark">✦</span></div><h1>Find it.<br><em>Solve it.</em> Score.</h1><p>Scan QR codes around campus, crack each clue and climb the leaderboard.</p></div>
-<div id="flash" class="flash hidden" role="status"></div>
-<section id="join" class="panel hidden"><div class="section-tag">01 / GET STARTED</div><h2>Join the hunt</h2><p class="muted">Pick a unique name. Your progress stays on this device.</p><form id="join-form"><label for="player-name">YOUR PLAYER NAME</label><input id="player-name" name="name" required minlength="2" maxlength="32" autocomplete="nickname" placeholder="e.g. Max the Explorer"><button class="button primary" type="submit">Let’s play <span>↗</span></button></form></section>
-<div id="game" class="hidden"><div class="welcome"><div><div class="eyebrow">READY, EXPLORER?</div><h2>Hey, <span id="my-name"></span><span class="dot">.</span></h2></div><div class="score-badge"><strong id="my-score">0</strong><small>POINTS</small></div></div>
-<nav class="tabs" aria-label="Game sections"><button class="tab selected" data-tab="hunt">Hunt</button><button class="tab" data-tab="leaders">Leaderboard</button><button class="tab" data-tab="admin" id="admin-tab">Admin</button></nav>
-<section id="hunt-view"><div class="panel accent-panel"><div class="section-tag">YOUR MISSION</div><h2>Found a QR code?</h2><p>Open it with your phone’s camera. Your clue will appear here.</p><div class="scan-icon" aria-hidden="true">⌗</div></div><div class="panel"><div class="section-tag">HAVE A CODE?</div><h2>Enter it here</h2><form id="code-form"><label for="clue-code">CLUE CODE</label><div class="inline"><input id="clue-code" placeholder="Enter the code beneath the QR" autocapitalize="characters" autocomplete="off"><button class="button secondary" type="submit">Open ↗</button></div></form></div><div id="clue-card" class="panel hidden"><div class="section-tag">CLUE UNLOCKED <span>✦</span></div><h2 id="clue-title"></h2><p id="clue-prompt" class="question"></p><form id="answer-form"><label for="answer">YOUR ANSWER</label><div class="inline"><input id="answer" autocomplete="off" maxlength="120" required placeholder="Type your answer"><button class="button primary" type="submit">Check</button></div></form><p id="clue-status" class="muted small"></p></div></section>
-<section id="leaders-view" class="hidden panel"><div class="section-tag">THE RANKINGS</div><h2>Leaderboard</h2><p class="muted">One point for each clue solved.</p><div id="leader-list" class="leader-list"></div></section>
-<section id="admin-view" class="hidden"><div id="unlock-panel" class="panel"><div class="section-tag">ORGANISER ACCESS</div><h2>Admin sign in</h2><p class="muted">Ask the organiser for the admin password.</p><form id="unlock-form"><label for="admin-password">ADMIN PASSWORD</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="button primary" type="submit">Unlock admin ↗</button></form></div><div id="admin-tools" class="hidden"><div class="panel"><div class="section-tag">BUILD THE HUNT</div><h2>New clue</h2><form id="create-form"><label for="new-title">CLUE TITLE</label><input id="new-title" required maxlength="90" placeholder="e.g. Under the old clock"><label for="new-prompt">QUESTION</label><textarea id="new-prompt" required maxlength="500" rows="3" placeholder="What year is engraved on the plaque?"></textarea><label for="new-answers">NEXT LOCATION</label><textarea id="new-answers" required rows="3" placeholder="1987&#10;nineteen eighty seven"></textarea><p class="muted small">Put each accepted answer on a new line. Answers ignore capitalisation and extra spaces.</p><button class="button primary" type="submit">Create QR clue ↗</button></form></div><div class="panel"><div class="section-tag">YOUR QR CODES</div><h2>Clues & printouts</h2><p id="host-warning" class="notice hidden"></p><div id="clue-list"></div></div><div class="panel"><div class="section-tag">YOUR TEAM</div><h2>Player permissions</h2><div id="player-list"></div></div></div></section>
-<div class="account"><span id="progress"></span><button id="logout" type="button">Leave this device</button></div></div></main><footer>MADE FOR MACQUARIE UNIVERSITY STUDENTS <span>✳</span> SCAVENGER HUNT 2026</footer></div><script src="/app.js" defer></script></body></html>
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#75002a">
+  <meta name="description" content="A Macquarie University campus scavenger hunt by MQ Buddies.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>Campus Quest · MQ Buddies</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --maroon: #75002a;
+      --maroon-dark: #57001f;
+      --maroon-light: #a0224e;
+      --paper: #fffaf7;
+      --surface: #fff;
+      --ink: #2c1720;
+      --muted: #65565c;
+      --line: #e9dfe2;
+      --focus: #215ac0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-width: 320px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    .shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .masthead { background: var(--maroon); color: white; padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 96px max(20px, env(safe-area-inset-left)); }
+    .masthead-inner, main, footer { width: min(100%, 780px); margin-inline: auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: white; text-decoration: none; }
+    .brand-mark { width: 52px; height: 52px; flex: none; }
+    .brand-words { display: grid; line-height: .94; letter-spacing: -.035em; }
+    .brand-words span { font-size: 12px; font-weight: 600; letter-spacing: .075em; }
+    .brand-words strong { font-size: 25px; font-weight: 900; letter-spacing: -.06em; }
+    .header-note { color: #f2ceda; font-size: 11px; font-weight: 800; letter-spacing: .15em; text-align: right; text-transform: uppercase; }
+    .hero { padding: 64px 0 8px; max-width: 630px; }
+    .eyebrow, .section-tag { font-size: 11px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+    .hero .eyebrow { color: #f7cedd; }
+    .spark { margin-left: 5px; color: white; }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin: 16px 0 17px; font-size: clamp(3.2rem, 9vw, 5.75rem); line-height: .99; font-weight: 900; letter-spacing: -.075em; }
+    h1 em { font-style: normal; color: #ffc6da; }
+    .hero p { max-width: 480px; margin-bottom: 0; color: #ffe6ee; line-height: 1.6; font-size: 17px; }
+    main { position: relative; flex: 1; margin-top: -56px; padding: 0 20px 48px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: clamp(22px, 5vw, 34px); box-shadow: 0 10px 32px rgba(67, 0, 25, .065); margin-bottom: 18px; }
+    .section-tag { color: var(--maroon); margin-bottom: 13px; }
+    h2 { font-size: clamp(1.45rem, 5vw, 2rem); letter-spacing: -.04em; line-height: 1.16; margin-bottom: 12px; }
+    .panel p { line-height: 1.55; }
+    .muted { color: var(--muted); }
+    .small { font-size: .875rem; }
+    form { margin-top: 22px; }
+    label { display: block; color: var(--maroon-dark); font-size: 12px; font-weight: 850; letter-spacing: .1em; margin: 19px 0 9px; }
+    input, textarea { width: 100%; min-width: 0; padding: 14px 15px; background: #fff; color: var(--ink); border: 1.5px solid #d5c6cb; border-radius: 11px; outline: none; font-size: 16px; }
+    input::placeholder, textarea::placeholder { color: #82737a; opacity: 1; }
+    textarea { resize: vertical; min-height: 106px; }
+    :where(button, input, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    input:focus, textarea:focus { border-color: var(--maroon); }
+    .button { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 48px; border-radius: 11px; padding: 12px 19px; border: 1.5px solid transparent; font-size: 15px; font-weight: 800; white-space: nowrap; }
+    form > .button { margin-top: 18px; }
+    .button.primary { color: #fff; background: var(--maroon); }
+    .button.primary:hover { background: var(--maroon-dark); }
+    .button.secondary { color: var(--maroon); background: white; border-color: var(--maroon); }
+    .button.secondary:hover { background: #fcedf2; }
+    .inline { display: flex; gap: 9px; align-items: stretch; }
+    .inline input { flex: 1; }
+    .flash { background: #fce9ef; border: 1px solid #d699ab; color: var(--maroon-dark); border-radius: 12px; padding: 13px 16px; margin: 0 0 16px; font-weight: 650; }
+    .welcome { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 5px 2px 21px; }
+    .welcome .eyebrow { color: var(--maroon); }
+    .welcome h2 { margin: 5px 0 0; overflow-wrap: anywhere; }
+    .dot { color: var(--maroon); }
+    .score-badge { background: var(--maroon); color: white; width: 84px; min-height: 84px; border-radius: 18px; display: grid; place-content: center; text-align: center; flex: none; }
+    .score-badge strong { font-size: 29px; line-height: 1.1; }
+    .score-badge small { font-size: 10px; font-weight: 900; letter-spacing: .11em; }
+    .tabs { display: flex; gap: 5px; padding: 5px; margin-bottom: 18px; background: #f2e7ea; border-radius: 14px; }
+    .tab { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--maroon-dark); border-radius: 10px; min-height: 43px; padding: 9px 5px; font-size: 14px; font-weight: 750; }
+    .tab.selected, .tab[aria-selected="true"] { background: white; box-shadow: 0 2px 9px rgba(68, 0, 25, .13); }
+    .accent-panel { position: relative; overflow: hidden; background: #f9ebf0; border-color: #efcdda; }
+    .accent-panel h2, .accent-panel p { max-width: 480px; position: relative; z-index: 1; }
+    .accent-panel p { margin-bottom: 0; }
+    .scan-icon { position: absolute; right: 25px; bottom: -27px; font-size: 120px; line-height: 1; color: #e7bdcc; opacity: .55; pointer-events: none; }
+    .question { font-size: 18px; font-weight: 600; }
+    #clue-status { margin: 14px 0 0; }
+    #leader-list, #clue-list, #player-list { margin-top: 18px; }
+    #leader-list > *, #clue-list > *, #player-list > * { max-width: 100%; overflow-wrap: anywhere; border-top: 1px solid var(--line); padding: 15px 0; }
+    #clue-list :is(canvas, img, svg) { max-width: 100%; height: auto; }
+    .notice { background: #fce9ef; color: var(--maroon-dark); border-radius: 10px; padding: 12px; }
+    .account { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 6px 2px; color: var(--muted); font-size: 13px; }
+    .account button { border: 0; background: none; color: var(--maroon); text-decoration: underline; font-weight: 700; padding: 10px 0; }
+    footer { padding: 20px 20px max(24px, env(safe-area-inset-bottom)); color: var(--muted); font-size: 11px; text-align: center; letter-spacing: .075em; line-height: 1.7; }
+    footer span { color: var(--maroon); padding: 0 6px; }
+    @media (max-width: 520px) {
+      .masthead { padding-bottom: 81px; }
+      .header-note { max-width: 92px; font-size: 10px; }
+      .hero { padding-top: 48px; }
+      .hero p { font-size: 15px; }
+      main { margin-top: -44px; padding-inline: 14px; }
+      .panel { border-radius: 16px; }
+      .brand-mark { width: 44px; height: 44px; }
+      .brand-words strong { font-size: 22px; }
+      .inline { flex-wrap: wrap; }
+      .inline input { flex-basis: 100%; }
+      .inline .button { flex: 1; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .button, .tab { transition: background-color .16s ease, box-shadow .16s ease; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="masthead"><div class="masthead-inner">
+    <header>
+      <div class="brand" aria-label="MQ Buddies">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" role="img" aria-label="Globe">
+          <circle cx="32" cy="32" r="27" stroke="currentColor" stroke-width="3.6"/>
+          <path d="M5 32h54M10 18h44M10 46h44M32 5v54M32 5C19 16 19 48 32 59M32 5c13 11 13 43 0 54" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-words"><span>MACQUARIE</span><strong>BUDDIES</strong></span>
+      </div>
+      <span class="header-note">PRESENTS · CAMPUS QUEST</span>
+    </header>
+    <div class="hero">
+      <div class="eyebrow">THE HUNT IS ON <span class="spark">✦</span></div>
+      <h1>Find it.<br><em>Solve it.</em> Score.</h1>
+      <p>Explore Macquarie University, scan QR codes, solve clues and climb the leaderboard with MQ Buddies.</p>
+    </div>
+  </div></div>
+
+  <main>
+    <div id="flash" class="flash hidden" role="status" aria-live="polite"></div>
+    <section id="join" class="panel hidden" aria-labelledby="join-heading">
+      <div class="section-tag">01 / GET STARTED</div>
+      <h2 id="join-heading">Join the hunt</h2>
+      <p class="muted">Choose a unique player name for the leaderboard.</p>
+      <form id="join-form">
+        <label for="player-name">YOUR PLAYER NAME</label>
+        <input id="player-name" name="name" required minlength="2" maxlength="32" autocomplete="nickname" placeholder="e.g. Max the Explorer">
+        <button class="button primary" type="submit">Let’s play <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+
+    <div id="game" class="hidden">
+      <div class="welcome">
+        <div><div class="eyebrow">READY, EXPLORER?</div><h2>Hey, <span id="my-name"></span><span class="dot">.</span></h2></div>
+        <div class="score-badge" aria-label="Your score"><strong id="my-score">0</strong><small>POINTS</small></div>
+      </div>
+      <nav class="tabs" aria-label="Game sections">
+        <button class="tab selected" data-tab="hunt" type="button">Hunt</button>
+        <button class="tab" data-tab="leaders" type="button">Leaderboard</button>
+        <button class="tab" data-tab="admin" id="admin-tab" type="button">Admin</button>
+      </nav>
+      <section id="hunt-view" aria-label="Hunt">
+        <div class="panel accent-panel">
+          <div class="section-tag">YOUR MISSION</div><h2>Found a QR code?</h2>
+          <p>Open it with your phone’s camera. Your clue will appear here.</p>
+          <div class="scan-icon" aria-hidden="true">⌗</div>
+        </div>
+        <div class="panel">
+          <div class="section-tag">HAVE A CODE?</div><h2>Enter it here</h2>
+          <form id="code-form"><label for="clue-code">CLUE CODE</label><div class="inline"><input id="clue-code" placeholder="Enter the code beneath the QR" autocapitalize="characters" autocomplete="off"><button class="button secondary" type="submit">Open <span aria-hidden="true">↗</span></button></div></form>
+        </div>
+        <div id="clue-card" class="panel hidden">
+          <div class="section-tag">CLUE UNLOCKED <span aria-hidden="true">✦</span></div><h2 id="clue-title"></h2><p id="clue-prompt" class="question"></p>
+          <form id="answer-form"><label for="answer">YOUR ANSWER</label><div class="inline"><input id="answer" autocomplete="off" maxlength="120" required placeholder="Type your answer"><button class="button primary" type="submit">Check</button></div></form>
+          <p id="clue-status" class="muted small" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section id="leaders-view" class="hidden panel" aria-label="Leaderboard">
+        <div class="section-tag">THE RANKINGS</div><h2>Leaderboard</h2><p class="muted">One point for each clue solved.</p><div id="leader-list" class="leader-list"></div>
+      </section>
+      <section id="admin-view" class="hidden" aria-label="Admin">
+        <div id="unlock-panel" class="panel">
+          <div class="section-tag">ORGANISER ACCESS</div><h2>Admin sign in</h2><p class="muted">Ask the MQ Buddies organiser for the admin password.</p>
+          <form id="unlock-form"><label for="admin-password">ADMIN PASSWORD</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="button primary" type="submit">Unlock admin <span aria-hidden="true">↗</span></button></form>
+        </div>
+        <div id="admin-tools" class="hidden">
+          <div class="panel"><div class="section-tag">BUILD THE HUNT</div><h2>New clue</h2>
+            <form id="create-form">
+              <label for="new-title">CLUE TITLE</label><input id="new-title" required maxlength="90" placeholder="e.g. Under the old clock">
+              <label for="new-prompt">QUESTION</label><textarea id="new-prompt" required maxlength="500" rows="3" placeholder="What year is engraved on the plaque?"></textarea>
+              <label for="new-answers">ACCEPTED ANSWERS</label><textarea id="new-answers" required rows="3" placeholder="1987&#10;nineteen eighty seven"></textarea>
+              <p class="muted small">Put each accepted answer on a new line. Capitalisation and extra spaces are ignored.</p>
+              <button class="button primary" type="submit">Create QR clue <span aria-hidden="true">↗</span></button>
+            </form>
+          </div>
+          <div class="panel"><div class="section-tag">YOUR QR CODES</div><h2>Clues &amp; printouts</h2><p id="host-warning" class="notice hidden"></p><div id="clue-list"></div></div>
+          <div class="panel"><div class="section-tag">YOUR TEAM</div><h2>Player permissions</h2><div id="player-list"></div></div>
+        </div>
+      </section>
+      <div class="account"><span id="progress"></span><button id="logout" type="button">Leave this device</button></div>
+    </div>
+  </main>
+  <footer>MADE BY MQ BUDDIES FOR MACQUARIE UNIVERSITY STUDENTS <span aria-hidden="true">✳</span> CAMPUS QUEST 2026</footer>
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
