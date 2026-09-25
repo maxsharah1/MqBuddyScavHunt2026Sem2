@@ -1,4 +1,4 @@
-# Campus Quest
+# Campus Quest 
 
 A mobile-first scavenger hunt for iPhone and Android browsers. Players scan QR codes with their phone's built-in camera, answer clues, earn one point per clue, and see a shared leaderboard. Organisers can create clues, download printable SVG QR codes, pause clues, and grant admin rights to another player. No location data is collected.
 
