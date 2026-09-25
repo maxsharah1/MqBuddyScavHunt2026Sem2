@@ -1,0 +1,8 @@
+{
+  "name": "campus-quest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A shared mobile scavenger hunt with printable QR clues",
+  "scripts": {"start": "node server.js", "test": "node --test"},
+  "engines": {"node": ">=24"}
+}
