@@ -7,7 +7,7 @@
   <meta name="description" content="A Macquarie University campus scavenger hunt by MQ Buddies.">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <title>Campus Quest · MQ Buddies</title>
+  <title>MQ Scav Hunt · MQ Buddies</title>
   <style>
     :root {
       color-scheme: light;
@@ -110,6 +110,9 @@
     @media (prefers-reduced-motion: no-preference) {
       .button, .tab { transition: background-color .16s ease, box-shadow .16s ease; }
     }
+    #clue-list .details > * { display: block; margin-bottom: 4px; }
+    #clue-list .answers { color: var(--maroon-dark); font-weight: 650; }
+    @media print { #clue-list .answers { display: none !important; } }
   </style>
 </head>
 <body>
@@ -123,7 +126,7 @@
         </svg>
         <span class="brand-words"><span>MACQUARIE</span><strong>BUDDIES</strong></span>
       </div>
-      <span class="header-note">PRESENTS · CAMPUS QUEST</span>
+      <span class="header-note">PRESENTS · MQ Scav Hunt</span>
     </header>
     <div class="hero">
       <div class="eyebrow">THE HUNT IS ON <span class="spark">✦</span></div>
@@ -196,7 +199,7 @@
       <div class="account"><span id="progress"></span><button id="logout" type="button">Leave this device</button></div>
     </div>
   </main>
-  <footer>MADE BY MQ BUDDIES FOR MACQUARIE UNIVERSITY STUDENTS <span aria-hidden="true">✳</span> CAMPUS QUEST 2026</footer>
+  <footer>MADE BY MQ BUDDIES FOR MACQUARIE UNIVERSITY STUDENTS <span aria-hidden="true">✳</span> MqScavHunt 2026</footer>
 </div>
 <script src="/app.js" defer></script>
 </body>
