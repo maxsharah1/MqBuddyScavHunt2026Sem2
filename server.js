@@ -108,7 +108,7 @@ async function handler(req,res){
   }
   if(method==='GET' && route==='/api/admin/clues') {
    if(!requirePlayer(req,res,true))return;
-   const clues=db.prepare('SELECT id,title,prompt,code,slug,active,created_at FROM clues ORDER BY id DESC').all().map(c=>({...c,url:urlFor(req,c.slug)}));
+   const clues=db.prepare('SELECT id,title,prompt,code,slug,active,answers,created_at FROM clues ORDER BY id DESC').all().map(c=>({...c,url:urlFor(req,c.slug)}));
    return reply(res,200,{clues});
   }
   if(method==='GET' && route==='/api/admin/players') {
