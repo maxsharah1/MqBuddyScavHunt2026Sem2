@@ -110,9 +110,17 @@
     @media (prefers-reduced-motion: no-preference) {
       .button, .tab { transition: background-color .16s ease, box-shadow .16s ease; }
     }
-    #clue-list .details > * { display: block; margin-bottom: 4px; }
+    .admin-row .details > * { display: block; margin-bottom: 4px; }
+    #clue-list .prompt { color: var(--ink); font-size: 15px; }
     #clue-list .answers { color: var(--maroon-dark); font-weight: 650; }
-    @media print { #clue-list .answers { display: none !important; } }
+    #clue-list .stats { color: var(--muted); }
+    .edit-form { margin-top: 14px; padding: 4px 16px 16px; background: #fcf3f6; border-radius: 14px; }
+    .edit-form label:first-child { margin-top: 14px; }
+    .edit-form textarea { min-height: 80px; }
+    .edit-buttons { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .player-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .player-row .edit-buttons { margin-top: 0; }
+    @media print { #clue-list :is(.answers, .stats, .prompt, .edit-form) { display: none !important; } }
   </style>
 </head>
 <body>
@@ -199,7 +207,7 @@
       <div class="account"><span id="progress"></span><button id="logout" type="button">Leave this device</button></div>
     </div>
   </main>
-  <footer>MADE BY MQ BUDDIES FOR MACQUARIE UNIVERSITY STUDENTS <span aria-hidden="true">✳</span> MqScavHunt 2026</footer>
+  <footer>MADE BY MQ BUDDIES FOR MACQUARIE UNIVERSITY STUDENTS <span aria-hidden="true">✳</span> MQ Scav Hunt 2026</footer>
 </div>
 <script src="/app.js" defer></script>
 </body>
