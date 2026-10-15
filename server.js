@@ -45,6 +45,11 @@ const files = {'/':'index.html','/index.html':'index.html','/app.js':'app.js','/
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const normalize = value => String(value).normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en');
+// Used only when checking answers: dashes become spaces, other punctuation is dropped, so "1987." and "Nineteen-eighty seven!" still match.
+const answerKey = value => normalize(value).replace(/\p{Pd}/gu, ' ').replace(/\p{P}/gu, '').replace(/\s+/g, ' ').trim();
+const parseAnswers = value => String(value||'').split('\n').map(normalize).filter(Boolean);
+const clueError = 'Add a title (2–90 characters), question (4–500 characters), and up to 12 valid answers on separate lines.';
+const validClue = (title,prompt,answers) => title.length>=2&&title.length<=90&&prompt.length>=4&&prompt.length<=500&&answers.length>0&&answers.length<=12&&answers.every(a=>a.length<=120);
 const reply = (res, status, data, extra={}) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...extra}); res.end(JSON.stringify(data)); };
 const error = (res, status, message) => reply(res,status,{error:message});
 const cookie = (token, maxAge) => `cq_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${SECURE_COOKIES?'; Secure':''}`;
@@ -90,7 +95,8 @@ async function handler(req,res){
   if(method==='GET' && route.startsWith('/c/')) {const file=path.join(publicDir,'index.html');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'});fs.createReadStream(file).pipe(res);return;}
   if(method==='GET' && route==='/api/me') {let p=currentPlayer(req);return reply(res,200,{player:p?{id:p.id,name:p.name,isAdmin:!!p.is_admin}:null,baseUrl:BASE_URL||null});}
   if(method==='GET' && route==='/api/leaderboard') {
-   const rows=db.prepare(`SELECT p.id,p.name,COUNT(a.solved_at) AS score FROM players p LEFT JOIN attempts a ON a.player_id=p.id AND a.solved_at IS NOT NULL GROUP BY p.id ORDER BY score DESC,p.created_at ASC,p.id ASC LIMIT 100`).all();
+   // Ties go to whoever reached that score first.
+   const rows=db.prepare(`SELECT p.id,p.name,COUNT(a.solved_at) AS score FROM players p LEFT JOIN attempts a ON a.player_id=p.id AND a.solved_at IS NOT NULL GROUP BY p.id ORDER BY score DESC,MAX(a.solved_at) ASC,p.created_at ASC,p.id ASC LIMIT 100`).all();
    return reply(res,200,{players:rows});
   }
   if(method==='GET' && route==='/api/progress') {
@@ -108,12 +114,20 @@ async function handler(req,res){
   }
   if(method==='GET' && route==='/api/admin/clues') {
    if(!requirePlayer(req,res,true))return;
-   const clues=db.prepare('SELECT id,title,prompt,code,slug,active,answers,created_at FROM clues ORDER BY id DESC').all().map(c=>({...c,url:urlFor(req,c.slug)}));
+   const clues=db.prepare(`SELECT c.id,c.title,c.prompt,c.code,c.slug,c.active,c.answers,c.created_at,
+    (SELECT COUNT(*) FROM attempts a WHERE a.clue_id=c.id AND a.solved_at IS NOT NULL) AS solved,
+    (SELECT COUNT(*) FROM attempts a WHERE a.clue_id=c.id) AS tried,
+    (SELECT COUNT(*) FROM attempts a WHERE a.clue_id=c.id AND a.solved_at IS NULL AND a.failures>=5) AS locked
+    FROM clues c ORDER BY c.id DESC`).all().map(c=>({...c,answers:JSON.parse(c.answers),url:urlFor(req,c.slug)}));
    return reply(res,200,{clues});
   }
   if(method==='GET' && route==='/api/admin/players') {
    if(!requirePlayer(req,res,true))return;
-   return reply(res,200,{players:db.prepare('SELECT id,name,is_admin FROM players ORDER BY id').all()});
+   return reply(res,200,{players:db.prepare(`SELECT p.id,p.name,p.is_admin,
+    (SELECT COUNT(*) FROM attempts a WHERE a.player_id=p.id AND a.solved_at IS NOT NULL) AS score,
+    (SELECT COUNT(*) FROM attempts a WHERE a.player_id=p.id AND a.solved_at IS NULL AND a.failures>=5) AS locked,
+    (SELECT COUNT(*) FROM attempts a WHERE a.player_id=p.id AND a.solved_at IS NULL AND a.failures>0) AS used
+    FROM players p ORDER BY p.id`).all()});
   }
   if(method==='GET' && /^\/api\/admin\/qr\/\d+$/.test(route)) {
    if(!requirePlayer(req,res,true))return;
@@ -158,8 +172,8 @@ async function handler(req,res){
   if(method==='POST'&&route==='/api/admin/clues') {
    if(!requirePlayer(req,res,true))return;
    const data=await body(req);const title=String(data.title||'').trim(), prompt=String(data.prompt||'').trim();
-   const answers=String(data.answers||'').split('\n').map(normalize).filter(Boolean);
-   if(title.length<2||title.length>90||prompt.length<4||prompt.length>500||!answers.length||answers.length>12||answers.some(a=>a.length>120))return error(res,400,'Add a title (2–90 characters), question (4–500 characters), and up to 12 valid answers on separate lines.');
+   const answers=parseAnswers(data.answers);
+   if(!validClue(title,prompt,answers))return error(res,400,clueError);
    const code=crypto.randomBytes(5).toString('hex').toUpperCase(),slug=crypto.randomBytes(16).toString('hex');
    const id=db.prepare('INSERT INTO clues(title,prompt,answers,code,slug) VALUES (?,?,?,?,?)').run(title,prompt,JSON.stringify(answers),code,slug).lastInsertRowid;
    return reply(res,201,{clue:{id:Number(id),title,prompt,code,slug,url:urlFor(req,slug)}});
@@ -170,12 +184,13 @@ async function handler(req,res){
    const row=db.prepare('SELECT id,answers FROM clues WHERE active=1 AND slug=?').get(slug);
    if(!row)return error(res,404,'Clue no longer available.');
    const a=normalize(data.answer||'');if(!a||a.length>120)return error(res,400,'Enter an answer of up to 120 characters.');
+   const key=answerKey(a);if(!key)return error(res,400,'Enter an answer with at least one letter or number.');
    const prior=db.prepare('SELECT failures,solved_at FROM attempts WHERE player_id=? AND clue_id=?').get(p.id,row.id);
    if(prior?.solved_at)return reply(res,200,{correct:true,alreadySolved:true,remaining:0});
    if((prior?.failures||0)>=5)return error(res,429,'No attempts left for this clue.');
-   if(JSON.parse(row.answers).includes(a)) {
-    db.prepare(`INSERT INTO attempts(player_id,clue_id,solved_at) VALUES (?,?,CURRENT_TIMESTAMP)
-     ON CONFLICT(player_id,clue_id) DO UPDATE SET solved_at=CURRENT_TIMESTAMP WHERE solved_at IS NULL AND failures<5`).run(p.id,row.id);
+   if(JSON.parse(row.answers).some(x=>answerKey(x)===key)) {
+    db.prepare(`INSERT INTO attempts(player_id,clue_id,solved_at) VALUES (?,?,strftime('%Y-%m-%d %H:%M:%f','now'))
+     ON CONFLICT(player_id,clue_id) DO UPDATE SET solved_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE solved_at IS NULL AND failures<5`).run(p.id,row.id);
     return reply(res,200,{correct:true,alreadySolved:false,remaining:0});
    }
    db.prepare(`INSERT INTO attempts(player_id,clue_id,failures) VALUES (?,?,1)
@@ -185,9 +200,26 @@ async function handler(req,res){
   if(method==='PATCH'&&/^\/api\/admin\/clues\/\d+$/.test(route)) {
    if(!requirePlayer(req,res,true))return;
    const id=Number(route.split('/').pop()),data=await body(req);
-   if(typeof data.active!=='boolean')return error(res,400,'Active must be true or false.');
-   const result=db.prepare('UPDATE clues SET active=? WHERE id=?').run(data.active?1:0,id);
+   const sets=[],values=[];
+   if('active' in data){
+    if(typeof data.active!=='boolean')return error(res,400,'Active must be true or false.');
+    sets.push('active=?');values.push(data.active?1:0);
+   }
+   if('title' in data||'prompt' in data||'answers' in data){
+    // Editing keeps the clue's code and link, so printed QR codes keep working.
+    const title=String(data.title||'').trim(),prompt=String(data.prompt||'').trim(),answers=parseAnswers(data.answers);
+    if(!validClue(title,prompt,answers))return error(res,400,clueError);
+    sets.push('title=?','prompt=?','answers=?');values.push(title,prompt,JSON.stringify(answers));
+   }
+   if(!sets.length)return error(res,400,'Nothing to update.');
+   const result=db.prepare(`UPDATE clues SET ${sets.join(',')} WHERE id=?`).run(...values,id);
    return result.changes?reply(res,200,{ok:true}):error(res,404,'Clue not found.');
+  }
+  if(method==='POST'&&/^\/api\/admin\/players\/\d+\/reset$/.test(route)) {
+   if(!requirePlayer(req,res,true))return;
+   const id=Number(route.split('/')[4]);
+   const result=db.prepare('UPDATE attempts SET failures=0 WHERE player_id=? AND solved_at IS NULL AND failures>0').run(id);
+   return reply(res,200,{ok:true,reset:result.changes});
   }
   if(method==='PATCH'&&/^\/api\/admin\/players\/\d+$/.test(route)) {
    const p=requirePlayer(req,res,true);if(!p)return;
